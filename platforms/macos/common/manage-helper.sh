@@ -32,7 +32,7 @@ fi
 mkdir -p "$(dirname "$agent")"
 temporary=$(mktemp "${agent}.XXXXXX")
 trap 'rm -f "$temporary"' EXIT
-plutil -create xml1 -o "$temporary"
+plutil -create xml1 "$temporary"
 plutil -insert Label -string "$label" "$temporary"
 plutil -insert ProgramArguments -json '[]' "$temporary"
 plutil -insert ProgramArguments.0 -string "$helper" "$temporary"

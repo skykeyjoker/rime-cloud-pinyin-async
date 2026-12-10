@@ -68,6 +68,7 @@ CODE_SIGN_IDENTITY="Apple Development: your identity" \
    mkdir -p ~/Library/Rime/lua
    install -m 0644 platforms/macos/common/lua/cloud_pinyin_async.lua ~/Library/Rime/lua/
    install -m 0755 platforms/macos/squirrel/dist/cloud_pinyin_async_helper ~/Library/Rime/
+   bash platforms/macos/common/manage-helper.sh install ~/Library/Rime
    ```
 
 2. 将 `examples/rime_frost.custom.yaml` 中的补丁合并进自己的 `rime_frost.custom.yaml`，不要覆盖其他自定义配置；cloud filter 必须保持在 `engine/filters` 最前面，避免后续长词过滤器改变原始本地前排。
@@ -108,4 +109,4 @@ CODE_SIGN_IDENTITY="Apple Development: your identity" \
 
 ## 回退
 
-恢复备份的官方鼠须管应用，移除 schema 中的三个 `cloud_pinyin_async` 组件并重新部署即可停用。运行时状态文件可以保留；它们不会影响未加载该 Lua 组件的方案。
+恢复备份的官方鼠须管应用，移除 schema 中的三个 `cloud_pinyin_async` 组件并重新部署，再运行 `bash platforms/macos/common/manage-helper.sh uninstall ~/Library/Rime` 注销后台服务。运行时状态文件可以保留。

@@ -99,6 +99,7 @@ install -m 0755 platforms/macos/fcitx5/dist/libcloudpinyinrefresh.so \
   ~/Library/fcitx5/lib/fcitx5/
 install -m 0644 platforms/macos/fcitx5/fcitx-addon/cloudpinyinrefresh.conf \
   ~/Library/fcitx5/share/fcitx5/addon/
+  bash platforms/macos/common/manage-helper.sh install ~/.local/share/fcitx5/rime
 ```
 
 ### 4. 启用白霜配置
@@ -142,12 +143,15 @@ platforms\windows\dist\cloud_pinyin_async_helper.exe
 
 小狼毫默认用户目录通常是 `%APPDATA%\Rime`。如果注册表 `HKCU\Software\Rime\Weasel` 配置了 `RimeUserDir`，请把下方变量改为实际目录。
 
+升级时先运行 `.\platforms\windows\manage-helper.ps1 -Action Uninstall`，并在当前 Windows 会话中结束旧版 `cloud_pinyin_async_helper.exe`，再替换正在使用的程序文件。
+
 ```powershell
 $RimeUserDir = Join-Path $env:APPDATA 'Rime'
 New-Item -ItemType Directory -Force (Join-Path $RimeUserDir 'lua') | Out-Null
 
 Copy-Item .\platforms\windows\dist\cloud_pinyin_async_helper.exe $RimeUserDir
 Copy-Item .\platforms\windows\lua\cloud_pinyin_async.lua (Join-Path $RimeUserDir 'lua')
+.\platforms\windows\manage-helper.ps1 -Action Install -RimeUserDir $RimeUserDir
 ```
 
 ### 3. 启用白霜配置
@@ -262,7 +266,7 @@ CODE_SIGN_IDENTITY="Apple Development: your identity" \
 
 ## 停用与故障排查
 
-要停用云拼音，从方案的 `engine/processors`、`engine/translators`、`engine/filters` 中移除对应的 `cloud_pinyin_async` 组件，并删除 `cloud_pinyin_async` 参数块，然后重新部署。停用方案后不会再生成新请求；helper 进程可能继续驻留，但不会自行查询。需要立即结束进程或完全卸载时，再按平台 README 删除已安装文件。
+要停用云拼音，从方案中移除三个 `cloud_pinyin_async` 组件及其参数并重新部署，再按平台 README 注销登录服务和删除已安装文件。
 
 常见问题：
 

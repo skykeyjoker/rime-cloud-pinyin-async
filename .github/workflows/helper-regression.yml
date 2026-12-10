@@ -1,0 +1,44 @@
+name: Helper lifecycle regression
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: luau-project/setup-lua@v3
+        with:
+          lua-version: '5.4'
+          luarocks-version: none
+      - name: Test Lua processor and candidate logic
+        shell: pwsh
+        run: |
+          $directory = Join-Path $env:RUNNER_TEMP 'rime lua regression'
+          New-Item -ItemType Directory -Path $directory | Out-Null
+          if ($IsWindows) { $module = 'platforms/windows/lua/cloud_pinyin_async.lua' }
+          else { $module = 'platforms/macos/common/lua/cloud_pinyin_async.lua' }
+          lua tests/helper_startup_regression.lua $module $directory
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          lua tests/cloud_pinyin_segment_regression.lua $module
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows helper
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./platforms/windows/build.ps1
+      - name: Test Windows helper service
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./platforms/windows/tests/helper_service_regression.ps1
+      - name: Test macOS helper service
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash platforms/macos/common/helper_service_regression.sh

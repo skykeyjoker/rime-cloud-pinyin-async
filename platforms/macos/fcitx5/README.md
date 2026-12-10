@@ -44,9 +44,12 @@ install -m 0644 platforms/macos/common/lua/cloud_pinyin_async.lua ~/.local/share
 install -m 0755 platforms/macos/fcitx5/dist/cloud_pinyin_async_helper ~/.local/share/fcitx5/rime/
 install -m 0755 platforms/macos/fcitx5/dist/libcloudpinyinrefresh.so ~/Library/fcitx5/lib/fcitx5/
 install -m 0644 platforms/macos/fcitx5/fcitx-addon/cloudpinyinrefresh.conf ~/Library/fcitx5/share/fcitx5/addon/
+bash platforms/macos/common/manage-helper.sh install ~/.local/share/fcitx5/rime
 ```
 
 运行时会在 Rime 用户目录生成 request、response、heartbeat、lock、log 和 bridge 文件。日志只记录请求编号、输入长度、耗时与状态，不保存完整查询内容或候选正文。
+注销后台服务：`bash platforms/macos/common/manage-helper.sh uninstall ~/.local/share/fcitx5/rime`。
+
 
 ## 已验证范围
 

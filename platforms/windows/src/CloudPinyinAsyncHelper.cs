@@ -253,6 +253,7 @@ internal static class CloudPinyinAsyncHelper
             catch (Exception exception)
             {
                 Log("fatal: " + exception);
+                Environment.ExitCode = 1;
             }
             finally
             {

@@ -11,6 +11,7 @@ windows/
 ├─ examples/rime_frost.custom.yaml
 ├─ tests/weak_network_regression.ps1
 ├─ build.ps1
+├─ manage-helper.ps1
 └─ README.md
 ```
 
@@ -83,6 +84,14 @@ platforms/windows/dist/cloud_pinyin_async_helper.exe
 - helper：`platforms/windows/dist/cloud_pinyin_async_helper.exe`
 - Lua：`platforms/windows/lua/cloud_pinyin_async.lua`
 
+复制文件后注册当前用户的登录任务，脚本默认读取小狼毫配置的用户目录，也可显式指定：
+
+```powershell
+.\platforms\windows\manage-helper.ps1 -Action Install -RimeUserDir $RimeUserDir
+```
+
+升级时先执行 `.\platforms\windows\manage-helper.ps1 -Action Uninstall`，并结束当前会话中旧版 `cloud_pinyin_async_helper.exe`，再替换程序文件并重新注册。卸载时执行 `.\platforms\windows\manage-helper.ps1 -Action Uninstall`。
+
 ## 白霜配置：第 3 位开始、最多 5 个
 
 参考 [`examples/rime_frost.custom.yaml`](examples/rime_frost.custom.yaml)，把以下内容合并到 `rime_frost.custom.yaml` 的 `patch:`：
@@ -143,16 +152,14 @@ filter 仍会处理同文去重与补查，但显示时不再预留本地位置�
 
 ## 进程生命周期
 
-helper 是当前 Windows 会话中的常驻单例：
+helper 由当前 Windows 用户的计划任务启动：
 
-- 只在方案初始化时检查并按需启动；普通输入和补查路径绝不创建进程。
+- 注册后立即启动，之后在用户登录时启动；异常退出后由任务计划程序重试。
+- Lua 在初始化和普通输入时只读写状态文件，不启动进程。
 - session-local mutex 防止重复实例。
-- 每 50 ms 检查一次请求文件元数据，仅在文件变化时读取内容；每 2 秒更新心跳。
-- 主循环不等待 HTTP。每个来源只有一个 worker，忙碌期间的新请求覆盖旧 pending；
-  当前请求达到 `timeout_ms` 后立即关闭，迟到结果丢弃。
-- 心跳 6 秒未更新即视为失效；为避免在 Rime 输入线程中启动进程，只在下一次
-  方案初始化时重试。
-- 当前没有空闲退出；关闭小狼毫后 helper 仍可能驻留。
+- 每 50 ms 检查请求文件元数据，仅在文件变化时读取内容；每 2 秒更新心跳。
+- 主循环不等待 HTTP。每个来源只有一个 worker，忙碌期间的新请求覆盖旧 pending；当前请求达到 `timeout_ms` 后立即关闭，迟到结果丢弃。
+- 关闭小狼毫后 helper 继续驻留，注销登录任务可停止并移除它。
 
 详见 [`../../docs/architecture.md`](../../docs/architecture.md)。
 
@@ -186,4 +193,4 @@ cloud_pinyin_async.log
 - 配置没有变化：检查最终生成的 `build/<方案>.schema.yaml`。
 - 只有一个来源：另一端点可能超时或临时失效，本地输入不受影响。
 - 双拼不触发：这是当前限制，Windows 实现只接受全拼。
-- helper 存活但无响应：结束该 helper，再切换一次方案或重启小狼毫触发初始化。
+- helper 未运行：检查当前用户的 `RimeCloudPinyinAsync-<用户SID>` 计划任务与 `cloud_pinyin_async.log`，必要时重新执行安装命令。
